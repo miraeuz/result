@@ -1,0 +1,26 @@
+name: CI
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: BASE_PATH=/ci/ npm run build
+      - name: Playwright
+        run: |
+          pip install playwright --break-system-packages || pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: e2e
+        run: |
+          BASE_PATH=/ci/ npx vite preview --host 127.0.0.1 --port 4173 &
+          sleep 4
+          python3 e2e/e2e.py
